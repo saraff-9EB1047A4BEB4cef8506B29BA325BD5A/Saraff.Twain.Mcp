@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.saraff-9eb1047a4beb4cef8506b29ba325bd5a/saraff.twain.mcp",
+  "title": "Saraff TWAIN MCP",
+  "description": "Capture images and short videos from TWAIN scanners and cameras.",
+  "version": "__VERSION__",
+  "repository": {
+    "url": "https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A/Saraff.Twain.Mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org",
+      "identifier": "Saraff.Twain.Mcp",
+      "version": "__VERSION__",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SARAFF_TWAIN_MCP_SCANNER_BACKEND",
+          "description": "Scanner backend: auto, aux, win32 or twainx.",
+          "default": "auto",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

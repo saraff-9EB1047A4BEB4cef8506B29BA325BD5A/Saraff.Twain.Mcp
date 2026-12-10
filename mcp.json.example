@@ -12,6 +12,13 @@
         "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "auto"
       }
     },
+    "saraff-twain-dnx": {
+      "command": "dnx",
+      "args": ["Saraff.Twain.Mcp", "--yes"],
+      "env": {
+        "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "auto"
+      }
+    },
     "saraff-twain-linux": {
       "command": "/opt/saraff-twain/Saraff.Twain.Mcp",
       "env": {

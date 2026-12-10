@@ -15,6 +15,7 @@ concurrency:
 
 env:
   DOTNET_VERSION: "8.0.x"
+  DOTNET_VERSION_CURRENT: "10.0.x"
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   CONFIGURATION: Release
@@ -35,7 +36,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          dotnet-version: |
+            ${{ env.DOTNET_VERSION }}
+            ${{ env.DOTNET_VERSION_CURRENT }}
 
       - name: Resolve version
         id: version

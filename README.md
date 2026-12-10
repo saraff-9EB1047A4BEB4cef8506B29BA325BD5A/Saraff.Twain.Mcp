@@ -26,7 +26,7 @@ src/
   Saraff.Twain.Mcp.Twain.Aux/       out-of-proc provider (net8.0-windows)
   Saraff.Twain.Mcp.Twain.Win32/     in-proc Windows provider (net8.0-windows)
   Saraff.Twain.Mcp.Twain.TwainX/    in-proc provider (net8.0)
-  Saraff.Twain.Mcp.Tool/            launcher for the dotnet tool package
+  Saraff.Twain.Mcp.Tool/            launcher for the dotnet tool / MCP server package (net8.0;net10.0)
   Saraff.Twain.Mcp.Host/            Aux host (net48/net8, x86/x64)
 tests/
   Saraff.Twain.Mcp.Tests/
@@ -78,8 +78,10 @@ GitHub Actions workflow `.github/workflows/release.yml` запускается �
 - `saraff-twain-mcp-<version>-win-x64.zip` — self-contained Windows-сервер,
   `hosts` и `hosts-net48` для x86/x64;
 - `saraff-twain-mcp-<version>-linux-x64.tar.gz` — self-contained Linux-сервер;
-- `Saraff.Twain.Mcp.<version>.nupkg` — dotnet tool с launcher'ом и payload'ами
-  для Windows и Linux.
+- `Saraff.Twain.Mcp.<version>.nupkg` — пакет `.NET tool` с launcher'ом и payload'ами
+  для Windows и Linux. Пакет имеет типы `DotnetTool` и `McpServer`, поэтому
+  поддерживает установку через `dotnet tool` и запуск через `dnx`, а также
+  отображается в каталоге MCP-серверов на NuGet.org.
 
 В релиз также попадают `SHA256SUMS.txt`, `THIRD-PARTY-NOTICES.txt`,
 `mcp.json.example` и `README.md`.
@@ -91,7 +93,15 @@ dotnet tool install --global Saraff.Twain.Mcp
 saraff-twain-mcp
 ```
 
-Если задан секрет `NUGET_USER`, tool-пакет дополнительно публикуется в
+Запуск без установки через `dnx` (нужен .NET 10 SDK):
+
+```powershell
+dnx Saraff.Twain.Mcp --yes
+```
+
+Версию можно закрепить: `dnx Saraff.Twain.Mcp@0.2.0 --yes`.
+
+Если задан секрет `NUGET_USER`, пакет дополнительно публикуется в
 NuGet.org через trusted publishing (`NuGet/login@v1`, environment `nuget`).
 
 ## Подключение MCP
@@ -120,6 +130,22 @@ Linux:
       "env": {
         "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "twainx",
         "SARAFF_TWAINX_DSM_PATH": "/usr/lib/x86_64-linux-gnu/libtwaindsm.so"
+      }
+    }
+  }
+}
+```
+
+Запуск через `dnx` из NuGet.org (нужен .NET 10 SDK):
+
+```json
+{
+  "mcpServers": {
+    "saraff-twain": {
+      "command": "dnx",
+      "args": ["Saraff.Twain.Mcp", "--yes"],
+      "env": {
+        "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "auto"
       }
     }
   }

@@ -10,10 +10,15 @@ if (rid is null)
 
 var root = AppContext.BaseDirectory;
 var executableName = isWindows ? "Saraff.Twain.Mcp.exe" : "Saraff.Twain.Mcp";
-var serverPath = Path.Combine(root, "server", rid, executableName);
-if (!File.Exists(serverPath))
+var candidates = new[]
 {
-    Console.Error.WriteLine("saraff-twain-mcp: server payload was not found: " + serverPath);
+    Path.Combine(root, "server", rid, executableName),
+    Path.GetFullPath(Path.Combine(root, "..", "..", "any", "server", rid, executableName))
+};
+var serverPath = candidates.FirstOrDefault(File.Exists);
+if (serverPath is null)
+{
+    Console.Error.WriteLine("saraff-twain-mcp: server payload was not found: " + string.Join(", ", candidates));
     return 1;
 }
 
