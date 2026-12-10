@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Saraff.Twain.Mcp.Twain.Aux</RootNamespace>
+    <AssemblyName>Saraff.Twain.Mcp.Twain.Aux</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Saraff.Twain.Aux" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Saraff.Twain.Mcp.Core\Saraff.Twain.Mcp.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Saraff.Twain.Mcp.Core/Saraff.Twain.Mcp.Core.csproj" />
+    <Project Path="src/Saraff.Twain.Mcp.Host/Saraff.Twain.Mcp.Host.csproj" />
+    <Project Path="src/Saraff.Twain.Mcp.Twain.Aux/Saraff.Twain.Mcp.Twain.Aux.csproj" />
+    <Project Path="src/Saraff.Twain.Mcp.Twain.TwainX/Saraff.Twain.Mcp.Twain.TwainX.csproj" />
+    <Project Path="src/Saraff.Twain.Mcp.Twain.Win32/Saraff.Twain.Mcp.Twain.Win32.csproj" />
+    <Project Path="src/Saraff.Twain.Mcp/Saraff.Twain.Mcp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Saraff.Twain.Mcp.Tests/Saraff.Twain.Mcp.Tests.csproj" />
+  </Folder>
+</Solution>

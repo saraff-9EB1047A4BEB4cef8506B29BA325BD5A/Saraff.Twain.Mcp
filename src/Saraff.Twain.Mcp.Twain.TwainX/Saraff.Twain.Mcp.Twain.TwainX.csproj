@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Saraff.Twain.Mcp.Twain.TwainX</RootNamespace>
+    <AssemblyName>Saraff.Twain.Mcp.Twain.TwainX</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Saraff.TwainX" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Saraff.Twain.Mcp.Core\Saraff.Twain.Mcp.Core.csproj" />
+  </ItemGroup>
+</Project>

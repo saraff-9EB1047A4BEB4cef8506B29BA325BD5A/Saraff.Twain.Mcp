@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+hosts/
+.vs/
+*.user
+*.suo
+TestResults/
