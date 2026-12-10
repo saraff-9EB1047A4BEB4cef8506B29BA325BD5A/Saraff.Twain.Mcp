@@ -37,6 +37,7 @@ public sealed class AuxTwainProvider : ITwainDeviceProvider
     private readonly CancellationTokenSource _lifetime = new();
     private readonly TaskCompletionSource _disposeCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ConcurrentDictionary<string, CaptureDeviceInfo> _knownDevices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IReadOnlyList<string> _hostCandidates;
     private TwainAuxClient? _client;
     private int? _openSourceIndex;
     private int? _previousDefaultSource;
@@ -53,12 +54,13 @@ public sealed class AuxTwainProvider : ITwainDeviceProvider
         this._outputStore = outputStore;
         this._imagePipeline = imagePipeline;
         this._videoEncoder = videoEncoder;
-        this._resolvedHostPath = HostPathResolver.Resolve(options);
+        this._hostCandidates = HostPathResolver.ResolveCandidates(options);
+        this._resolvedHostPath = this._hostCandidates.FirstOrDefault();
     }
 
     public string Backend => "aux";
 
-    public bool IsAvailable => this._resolvedHostPath is not null && HostPathResolver.IsExecutable(this._resolvedHostPath);
+    public bool IsAvailable => this._hostCandidates.Any(HostPathResolver.IsExecutable);
 
     public async Task<IReadOnlyList<CaptureDeviceInfo>> ListDevicesAsync(
         bool includeCameras,
@@ -1031,16 +1033,40 @@ public sealed class AuxTwainProvider : ITwainDeviceProvider
                 "Aux host was not found. Build hosts and set SARAFF_TWAIN_MCP_HOST or SARAFF_TWAIN_MCP_HOST_DIR.");
         }
 
-        var client = await TwainAuxClient.ConnectAsync(new TwainAuxClientOptions
+        var failures = new List<Exception>();
+        foreach (var candidate in this._hostCandidates)
         {
-            HostPath = this._resolvedHostPath!,
-            HostExecutableName = this._options.HostExecutableName,
-            ConnectTimeout = this._options.ConnectTimeout,
-            TransferDirectory = this._options.TransferDirectory,
-            MaxNativeImageBytes = this._options.MaxImageBytes
-        }, cancellationToken).ConfigureAwait(false);
-        this._client = client;
-        return client;
+            if (!HostPathResolver.IsExecutable(candidate))
+            {
+                continue;
+            }
+
+            try
+            {
+                var client = await TwainAuxClient.ConnectAsync(new TwainAuxClientOptions
+                {
+                    HostPath = candidate,
+                    HostExecutableName = this._options.HostExecutableName,
+                    ConnectTimeout = this._options.ConnectTimeout,
+                    TransferDirectory = this._options.TransferDirectory,
+                    MaxNativeImageBytes = this._options.MaxImageBytes
+                }, cancellationToken).ConfigureAwait(false);
+                this._resolvedHostPath = candidate;
+                this._client = client;
+                return client;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                failures.Add(new InvalidOperationException(
+                    "Aux host failed to start: " + candidate, exception));
+            }
+        }
+
+        throw new AggregateException("No Aux host could be started.", failures);
     }
 
     private async Task SelectSourceAndOpenAsync(

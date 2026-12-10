@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Saraff.Twain.Mcp.Tool</RootNamespace>
+    <AssemblyName>Saraff.Twain.Mcp.Tool</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>saraff-twain-mcp</ToolCommandName>
+    <PackageId>Saraff.Twain.Mcp</PackageId>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageDescription>MCP server launcher for TWAIN scanners and cameras</PackageDescription>
+    <PackageTags>mcp;twain;scanner;camera;image</PackageTags>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="\" />
+    <None Include="..\..\mcp.json.example" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinServerDir)' != ''">
+    <None Include="$(WinServerDir)\**\*" Pack="true" PackagePath="tools/net8.0/any/server/win-x64/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(LinuxServerDir)' != ''">
+    <None Include="$(LinuxServerDir)\**\*" Pack="true" PackagePath="tools/net8.0/any/server/linux-x64/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

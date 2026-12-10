@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "saraff-twain-zip": {
+      "command": "C:\\Program Files\\Saraff\\TwainMcp\\Saraff.Twain.Mcp.exe",
+      "env": {
+        "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "auto"
+      }
+    },
+    "saraff-twain-tool": {
+      "command": "saraff-twain-mcp",
+      "env": {
+        "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "auto"
+      }
+    },
+    "saraff-twain-linux": {
+      "command": "/opt/saraff-twain/Saraff.Twain.Mcp",
+      "env": {
+        "SARAFF_TWAIN_MCP_SCANNER_BACKEND": "twainx",
+        "SARAFF_TWAINX_DSM_PATH": "/usr/lib/x86_64-linux-gnu/libtwaindsm.so"
+      }
+    }
+  }
+}

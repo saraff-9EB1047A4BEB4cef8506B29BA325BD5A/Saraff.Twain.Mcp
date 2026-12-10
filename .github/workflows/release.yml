@@ -1,0 +1,224 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_VERSION: "8.0.x"
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  CONFIGURATION: Release
+  PACKAGE_ROOT: artifacts/package
+
+jobs:
+  windows:
+    name: Windows build and packages
+    runs-on: windows-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $env:GITHUB_REF_NAME.TrimStart("v")
+          } else {
+            "0.0.0-dev"
+          }
+          $propsVersion = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $version -ne $propsVersion) {
+            throw "Tag version ($version) does not match Directory.Build.props Version ($propsVersion)."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Building version $version"
+
+      - name: Restore
+        run: dotnet restore Saraff.Twain.Mcp.slnx
+
+      - name: Build
+        shell: pwsh
+        run: dotnet build Saraff.Twain.Mcp.slnx -c $env:CONFIGURATION --no-restore
+
+      - name: Test
+        shell: pwsh
+        run: dotnet test tests/Saraff.Twain.Mcp.Tests/Saraff.Twain.Mcp.Tests.csproj -c $env:CONFIGURATION --no-build --no-restore
+
+      - name: Build Aux hosts
+        shell: pwsh
+        run: ./scripts/build-hosts.ps1 -Configuration $env:CONFIGURATION
+
+      - name: Publish Windows payload
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $stage = Join-Path $env:PACKAGE_ROOT "saraff-twain-mcp-$version-win-x64"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          dotnet publish src/Saraff.Twain.Mcp/Saraff.Twain.Mcp.csproj `
+            -c $env:CONFIGURATION -f net8.0-windows -r win-x64 `
+            --self-contained true -o $stage
+          if ($LASTEXITCODE -ne 0) { throw "Windows publish failed." }
+
+          Copy-Item -Path "artifacts/hosts" -Destination (Join-Path $stage "hosts") -Recurse -Force
+          Copy-Item -Path "artifacts/hosts-net48" -Destination (Join-Path $stage "hosts-net48") -Recurse -Force
+          Copy-Item -Path README.md, THIRD-PARTY-NOTICES.txt, mcp.json.example -Destination $stage -Force
+
+          $zip = Join-Path $env:PACKAGE_ROOT "saraff-twain-mcp-$version-win-x64.zip"
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+
+      - name: Publish Linux payload
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $stage = Join-Path $env:PACKAGE_ROOT "saraff-twain-mcp-$version-linux-x64"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          dotnet publish src/Saraff.Twain.Mcp/Saraff.Twain.Mcp.csproj `
+            -c $env:CONFIGURATION -f net8.0 -r linux-x64 `
+            --self-contained true -o $stage
+          if ($LASTEXITCODE -ne 0) { throw "Linux publish failed." }
+
+          Copy-Item -Path README.md, THIRD-PARTY-NOTICES.txt, mcp.json.example -Destination $stage -Force
+
+          $archive = Join-Path $env:PACKAGE_ROOT "saraff-twain-mcp-$version-linux-x64.tar.gz"
+          if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
+          tar -czf $archive -C $env:PACKAGE_ROOT "saraff-twain-mcp-$version-linux-x64"
+          if ($LASTEXITCODE -ne 0) { throw "Linux archive failed." }
+
+      - name: Pack dotnet tool
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $winServer = (Resolve-Path (Join-Path $env:PACKAGE_ROOT "saraff-twain-mcp-$version-win-x64")).Path
+          $linuxServer = (Resolve-Path (Join-Path $env:PACKAGE_ROOT "saraff-twain-mcp-$version-linux-x64")).Path
+
+          dotnet pack src/Saraff.Twain.Mcp.Tool/Saraff.Twain.Mcp.Tool.csproj `
+            -c $env:CONFIGURATION -o $env:PACKAGE_ROOT `
+            -p:PackageVersion=$version -p:Version=$version `
+            -p:WinServerDir="$winServer" -p:LinuxServerDir="$linuxServer"
+          if ($LASTEXITCODE -ne 0) { throw "dotnet tool pack failed." }
+
+      - name: NuGet login (OIDC -> temporary API key)
+        id: nuget-login
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Publish dotnet tool to NuGet
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          Get-ChildItem "$env:PACKAGE_ROOT/*.nupkg" | ForEach-Object {
+            Write-Host "Pushing $($_.Name)"
+            dotnet nuget push $_.FullName `
+              --api-key $env:NUGET_API_KEY `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { throw "NuGet push failed for $($_.Name)." }
+          }
+
+      - name: Upload Windows archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-x64
+          path: artifacts/package/*-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: artifacts/package/*-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload dotnet tool
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-tool
+          path: artifacts/package/*.nupkg
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Linux build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publish Linux check
+        run: |
+          dotnet publish src/Saraff.Twain.Mcp/Saraff.Twain.Mcp.csproj \
+            -c "$CONFIGURATION" -f net8.0 -r linux-x64 \
+            --self-contained true -o artifacts/linux-check
+
+      - name: Test
+        run: dotnet test tests/Saraff.Twain.Mcp.Tests/Saraff.Twain.Mcp.Tests.csproj -c "$CONFIGURATION"
+
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - windows
+      - linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Add notices to release
+        run: |
+          cp THIRD-PARTY-NOTICES.txt mcp.json.example README.md dist/
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          find . -type f ! -name SHA256SUMS.txt -print0 \
+            | sort -z \
+            | xargs -0 sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

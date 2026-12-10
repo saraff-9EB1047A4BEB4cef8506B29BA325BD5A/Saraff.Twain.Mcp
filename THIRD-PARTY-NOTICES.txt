@@ -1,0 +1,67 @@
+Saraff.Twain.Mcp
+Third-party notices
+
+This distribution includes the following third-party components and
+services. The list is provided for attribution and license compliance.
+It is not a complete dependency tree; NuGet package metadata is the
+authoritative source for transitive dependencies.
+
+Saraff.Twain 1.1.0
+Saraff.Twain.Aux 2.1.1
+Saraff.TwainX 1.1.0
+Saraff.Tiff 2.1.0
+Saraff.IoC 2.0.0
+License: LGPL-3.0-or-later
+https://www.gnu.org/licenses/lgpl-3.0.html
+https://github.com/saraff-9EB1047A4BEB4cef8506B29BA325BD5A
+
+The Saraff assemblies are distributed as separate dynamic libraries.
+Saraff.Twain.Aux is additionally isolated in a separate host process.
+No Saraff source code is statically linked into this project.
+
+SixLabors.ImageSharp 2.1.13
+License: Apache-2.0
+https://www.apache.org/licenses/LICENSE-2.0
+https://github.com/SixLabors/ImageSharp
+
+ImageSharp 2.1.13 is used under the Apache-2.0 license. NuGet reports
+known security advisories for this release. Images processed by this
+server come from local TWAIN devices. See the project README for the
+current status and the planned migration path.
+
+ModelContextProtocol 2.4.1
+License: Apache-2.0
+https://www.apache.org/licenses/LICENSE-2.0
+https://github.com/modelcontextprotocol/csharp-sdk
+
+Microsoft.Extensions.Hosting and related Microsoft.Extensions packages
+License: MIT
+https://github.com/dotnet/runtime
+
+StreamJsonRpc 2.21.10
+License: MIT
+https://github.com/microsoft/vs-streamjsonrpc
+
+Newtonsoft.Json 13.0.3
+License: MIT
+https://github.com/JamesNK/Newtonsoft.Json
+
+MessagePack 2.5.307
+License: MIT
+https://github.com/MessagePack-CSharp/MessagePack-CSharp
+
+.NET runtime and Windows Desktop runtime
+License: MIT
+https://github.com/dotnet/runtime
+
+FFmpeg
+This distribution does not bundle FFmpeg. If FFmpeg is installed
+separately, its license depends on the particular build (LGPL and/or
+GPL). Set SARAFF_TWAIN_MCP_FFMPEG to select a specific executable.
+https://ffmpeg.org/legal.html
+
+TWAIN data sources and device drivers are installed by the device
+vendor and are not part of this distribution.
+
+If you redistribute this package, keep this file together with the
+application and comply with the upstream licenses above.

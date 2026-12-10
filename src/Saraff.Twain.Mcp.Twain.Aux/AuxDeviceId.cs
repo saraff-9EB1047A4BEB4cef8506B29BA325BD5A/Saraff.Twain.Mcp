@@ -48,17 +48,24 @@ internal sealed record DeviceId(
 
 internal static class HostPathResolver
 {
-    public static string? Resolve(AuxProviderOptions options)
+    public static string? Resolve(AuxProviderOptions options) =>
+        ResolveCandidates(options).FirstOrDefault();
+
+    public static IReadOnlyList<string> ResolveCandidates(AuxProviderOptions options)
     {
+        var candidates = new List<string>();
+
         var explicitPath = Environment.GetEnvironmentVariable("SARAFF_TWAIN_MCP_HOST");
         if (!string.IsNullOrWhiteSpace(explicitPath))
         {
-            return ResolveIfDirectory(explicitPath, options);
+            Add(candidates, ResolveIfDirectory(explicitPath, options));
+            return candidates;
         }
 
         if (!string.IsNullOrWhiteSpace(options.HostPath))
         {
-            return ResolveIfDirectory(options.HostPath, options);
+            Add(candidates, ResolveIfDirectory(options.HostPath, options));
+            return candidates;
         }
 
         var directory = Environment.GetEnvironmentVariable("SARAFF_TWAIN_MCP_HOST_DIR");
@@ -72,11 +79,7 @@ internal static class HostPathResolver
             directory = Path.Combine(AppContext.BaseDirectory, "hosts");
         }
 
-        var resolved = ResolveIfDirectory(directory, options);
-        if (resolved is not null)
-        {
-            return resolved;
-        }
+        Add(candidates, ResolveIfDirectory(directory, options));
 
         var net48Directory = Environment.GetEnvironmentVariable("SARAFF_TWAIN_MCP_HOST_DIR_NET48");
         if (string.IsNullOrWhiteSpace(net48Directory))
@@ -84,7 +87,17 @@ internal static class HostPathResolver
             net48Directory = Path.Combine(AppContext.BaseDirectory, "hosts-net48");
         }
 
-        return ResolveIfDirectory(net48Directory, options);
+        Add(candidates, ResolveIfDirectory(net48Directory, options));
+        return candidates;
+    }
+
+    private static void Add(List<string> candidates, string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path) &&
+            !candidates.Contains(path, StringComparer.OrdinalIgnoreCase))
+        {
+            candidates.Add(path);
+        }
     }
 
     public static bool IsExecutable(string? path)

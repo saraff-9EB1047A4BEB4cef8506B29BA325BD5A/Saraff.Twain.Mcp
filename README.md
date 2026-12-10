@@ -2,7 +2,7 @@
 
 MCP-сервер для захвата изображений и коротких видео с TWAIN-устройств.
 
-Поддерживаются два scanner backend'а:
+Поддерживаются три scanner backend'а:
 
 | Платформа | Backend | Как работает |
 |---|---|---|
@@ -26,7 +26,8 @@ src/
   Saraff.Twain.Mcp.Twain.Aux/       out-of-proc provider (net8.0-windows)
   Saraff.Twain.Mcp.Twain.Win32/     in-proc Windows provider (net8.0-windows)
   Saraff.Twain.Mcp.Twain.TwainX/    in-proc provider (net8.0)
-  Saraff.Twain.Mcp.Host/            Aux host (net48, x86/x64)
+  Saraff.Twain.Mcp.Tool/            launcher for the dotnet tool package
+  Saraff.Twain.Mcp.Host/            Aux host (net48/net8, x86/x64)
 tests/
   Saraff.Twain.Mcp.Tests/
 scripts/
@@ -68,6 +69,30 @@ powershell -ExecutionPolicy Bypass -File .\scripts\publish.ps1
 ```
 
 Windows publish кладёт host'ы в `hosts\x86` и `hosts\x64` рядом с сервером.
+
+## Релизы и упаковка
+
+GitHub Actions workflow `.github/workflows/release.yml` запускается по тегам `v*` и
+собирает:
+
+- `saraff-twain-mcp-<version>-win-x64.zip` — self-contained Windows-сервер,
+  `hosts` и `hosts-net48` для x86/x64;
+- `saraff-twain-mcp-<version>-linux-x64.tar.gz` — self-contained Linux-сервер;
+- `Saraff.Twain.Mcp.<version>.nupkg` — dotnet tool с launcher'ом и payload'ами
+  для Windows и Linux.
+
+В релиз также попадают `SHA256SUMS.txt`, `THIRD-PARTY-NOTICES.txt`,
+`mcp.json.example` и `README.md`.
+
+Установка dotnet tool:
+
+```powershell
+dotnet tool install --global Saraff.Twain.Mcp
+saraff-twain-mcp
+```
+
+Если задан секрет `NUGET_USER`, tool-пакет дополнительно публикуется в
+NuGet.org через trusted publishing (`NuGet/login@v1`, environment `nuget`).
 
 ## Подключение MCP
 
